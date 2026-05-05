@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Selling Team Dashboard ULTRA</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body{margin:0;font-family:Arial;background:#0b1220;color:white}
+header{padding:18px;text-align:center;background:linear-gradient(90deg,#1e3a8a,#2563eb);font-size:22px;font-weight:bold}
+.container{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:15px;padding:15px}
+.card{background:#1f2937;padding:15px;border-radius:12px;box-shadow:0 4px 10px rgba(0,0,0,0.4)}
+input,button{padding:10px;margin:5px 0;width:95%;border-radius:6px;border:none}
+button{cursor:pointer;background:#3b82f6;color:white;font-weight:bold}
+button:hover{background:#2563eb}
+.leaderboard div{padding:6px;border-bottom:1px solid #374151}
+.top{color:#22c55e;font-weight:bold;font-size:15px}
+table{width:100%;border-collapse:collapse}
+td,th{border-bottom:1px solid #374151;padding:6px;font-size:13px}
+.loginBox{max-width:320px;margin:60px auto;background:#1f2937;padding:20px;border-radius:12px;box-shadow:0 4px 15px rgba(0,0,0,0.5)}
+.hidden{display:none}
+.badge{background:#22c55e;padding:3px 8px;border-radius:6px;font-size:12px}
+</style>
+</head>
+<body>
+<header>🚀 Selling Team ULTRA Dashboard</header>
+
+<div id="loginPage" class="loginBox">
+<h3>🔐 Secure Login</h3>
+<input id="user" placeholder="Username" />
+<input id="pass" type="password" placeholder="Password" />
+<button onclick="login()">Login</button>
+</div>
+
+<div id="app" class="hidden">
+<div class="container">
+
+<div class="card">
+<h3>💰 Profit Calculator</h3>
+<input id="rev" type="number" placeholder="Revenue" />
+<input id="cost" type="number" placeholder="Cost" />
+<button onclick="calcProfit()">Calculate</button>
+<h2 id="profit">Profit: 0</h2>
+</div>
+
+<div class="card">
+<h3>🎯 Goal Tracker</h3>
+<input id="goalInput" type="number" placeholder="Set Goal" />
+<button onclick="setGoal()">Set Goal</button>
+<h2 id="goalStatus">Goal: 0 / 0</h2>
+</div>
+
+<div class="card leaderboard">
+<h3>🏆 Leaderboard</h3>
+<div id="board"></div>
+</div>
+
+<div class="card">
+<h3>📊 Sales Chart</h3>
+<canvas id="chart"></canvas>
+</div>
+
+<div class="card">
+<h3>➕ Add Sale</h3>
+<input id="name" placeholder="Member" />
+<input id="amount" type="number" placeholder="Sale Amount" />
+<button onclick="addSale()">Add Sale</button>
+<button onclick="resetAll()">Reset All</button>
+</div>
+
+<div class="card">
+<h3>💸 Commission Calculator</h3>
+<input id="percent" type="number" placeholder="Commission %" />
+<button onclick="calcCommission()">Calculate</button>
+<div id="commissionBox"></div>
+</div>
+
+<div class="card">
+<h3>📋 Recent History</h3>
+<table>
+<thead><tr><th>Name</th><th>Amount</th></tr></thead>
+<tbody id="history"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h3>📈 Total Sales</h3>
+<h2 id="totalSales">0</h2>
+</div>
+
+</div>
+</div>
+
+<script>
+let members = JSON.parse(localStorage.getItem("members")) || {
+Aryan:0,Yahvi:0,Puneet:0,Eva:0,Purav:0
+};
+let history = JSON.parse(localStorage.getItem("history")) || [];
+let goal = JSON.parse(localStorage.getItem("goal")) || 0;
+let chart;
+
+function save(){
+localStorage.setItem("members",JSON.stringify(members));
+localStorage.setItem("history",JSON.stringify(history));
+localStorage.setItem("goal",JSON.stringify(goal));
+}
+
+function login(){
+if(user.value=="admin" && pass.value=="1234"){
+loginPage.classList.add("hidden");
+app.classList.remove("hidden");
+updateAll();
+}else alert("Wrong login");
+}
+
+function addSale(){
+let n=name.value;
+let a=Number(amount.value);
+if(members[n]!=undefined && a>0){
+members[n]+=a;
+history.push({name:n,amount:a});
+save();
+updateAll();
+}
+}
+
+function calcProfit(){
+profit.innerText="Profit: "+(rev.value-cost.value);
+}
+
+function setGoal(){
+goal=Number(goalInput.value);
+save();
+updateGoal();
+}
+
+function updateGoal(){
+let total = Object.values(members).reduce((a,b)=>a+b,0);
+goalStatus.innerText = "Goal: "+total+" / "+goal;
+}
+
+function updateBoard(){
+board.innerHTML="";
+let sorted = Object.entries(members).sort((a,b)=>b[1]-a[1]);
+sorted.forEach((x,i)=>{
+let cls = i==0?"top":"";
+board.innerHTML+=`<div class='${cls}'>${i+1}. ${x[0]} - ${x[1]}</div>`;
+});
+}
+
+function calcCommission(){
+let p=percent.value;
+commissionBox.innerHTML="";
+Object.entries(members).forEach(x=>{
+let c=(x[1]*p)/100;
+commissionBox.innerHTML+=`<div>${x[0]} earns ${c}</div>`;
+});
+}
+
+function updateChart(){
+let labels=Object.keys(members);
+let data=Object.values(members);
+if(chart)chart.destroy();
+chart=new Chart(chartCanvas,{type:"bar",data:{labels,datasets:[{label:"Sales",data}]}});
+}
+
+function updateHistory(){
+historyBox.innerHTML="";
+history.slice(-10).forEach(x=>{
+historyBox.innerHTML+=`<tr><td>${x.name}</td><td>${x.amount}</td></tr>`;
+});
+}
+
+function updateTotal(){
+let total = Object.values(members).reduce((a,b)=>a+b,0);
+totalSales.innerText = total;
+}
+
+function resetAll(){
+for(let i in members)members[i]=0;
+history=[];
+save();
+updateAll();
+}
+
+function updateAll(){
+updateBoard();
+updateChart();
+updateHistory();
+updateGoal();
+updateTotal();
+}
+
+const chartCanvas = document.getElementById("chart");
+const historyBox = document.getElementById("history");
+
+updateAll();
+</script>
+
+</body>
+</html>
